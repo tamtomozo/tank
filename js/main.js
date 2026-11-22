@@ -91,6 +91,7 @@
       hullAngle: -Math.PI * 0.5
     });
     player.applyStats(tuning.playerStats(), true);
+    player.setSkin(global.Campaign.skin);
 
     // Shared state of the running game (read and written by the js/game/ modules)
     const game = {

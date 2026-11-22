@@ -421,3 +421,67 @@
   line-height: 1.5;
   color: #cbd5e1;
 }
+
+/* ④ 装備・整備: design of the player's tank (unlocked by the sweeps) — js/loadoutPanel.js */
+.loadout-card.is-skin {
+  border-block-start-color: #f43f5e;
+}
+
+.loadout-card.is-skin h4 {
+  color: #fecdd3;
+}
+
+.loadout-skin-list {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.loadout-skin {
+  appearance: none;
+  font: inherit;
+  text-align: start;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.4rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgb(148 180 218 / 0.25);
+  background: rgb(255 255 255 / 0.02);
+}
+
+.loadout-skin:not(:disabled):hover,
+.loadout-skin:focus-visible {
+  border-color: rgb(244 63 94 / 0.7);
+  outline: none;
+}
+
+.loadout-skin.is-on {
+  border-color: #f43f5e;
+  background: rgb(244 63 94 / 0.12);
+}
+
+.loadout-skin.is-on .loadout-gear-state {
+  color: #fb7185;
+}
+
+.loadout-skin.is-locked {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.loadout-skin-icon {
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 0.4rem;
+  background: rgb(58 48 39 / 0.9);
+}
+
+.loadout-skin-text {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+  flex: 1;
+}

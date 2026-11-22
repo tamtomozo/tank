@@ -50,6 +50,7 @@
       // What the campaign carries in: equipment, wear, crew level (tuning points), platoon, scrap
       // (a sweep takes only the equipment and the crew level: fresh tank, full platoon, no scrap)
       const campaign = global.Campaign;
+      player.setSkin(campaign.skin); // design chosen at the briefing (looks only)
       const sweep = !!(op && op.sweep);
       global.GameLoadout.set(selection ? campaign.equipment(selection.planet) : [], sweep ? 0 : campaign.wear);
       tuning.setBonus(campaign.tuningBonus);
@@ -219,7 +220,10 @@
       const s = combat.sweep;
       const planet = game.operation.planet;
       const time = combat.sweepTime;
+      // First full sweep of the planet: its boss design opens for the player's tank
+      const skinBefore = global.Campaign.sweepCleared(planet.id);
       const rec = global.Campaign.recordSweep(planet.id, { captured: s.captured, time, laps: s.laps });
+      const newSkin = !skinBefore && global.Campaign.sweepCleared(planet.id) ? global.Sweep.bossOf(planet) : null;
       const fmt = global.Sweep.formatTime;
       returnPlanetId = planet.id;
       game.overShown = true;
@@ -235,6 +239,11 @@
       const notes = [];
       if (rec.newBest) notes.push(L('自己ベスト更新！', 'New personal best!'));
       if (rec.newBestLap) notes.push(L('ベストラップ更新！', 'New best lap!'));
+      if (newSkin) {
+        const name = global.GameData.ENEMY_INFO[newSkin].name;
+        notes.push(L(`自機デザイン「${name}」が使えるようになった！（ブリーフィングの装備・整備で選べる）`,
+          `New tank design unlocked: ${name}! (choose it under Gear & Repair in the briefing)`));
+      }
       document.getElementById('gameover-summary').textContent =
         L(`制圧した拠点: ${s.captured} / ${s.total} ／ 合計タイム: ${fmt(time)} ／ 撃破した敵: ${combat.kills} 両`,
           `Compounds captured: ${s.captured} / ${s.total} · Total time: ${fmt(time)} · Enemies destroyed: ${combat.kills}`)
@@ -530,6 +539,7 @@
       // (a sweep: fresh tank, full platoon, no scrap — see resetSortie)
       const sweep = !!(selection && selection.operation.sweep);
       const allies = sweep ? campaign.maxAllies : campaign.allies;
+      game.player.setSkin(campaign.skin);
       global.GameLoadout.set(selection ? campaign.equipment(selection.planet) : [], sweep ? 0 : campaign.wear);
       combat.scrap = sweep ? 0 : campaign.scrap;
       if (squad.allies.length !== allies) squad.reset(game.player, allies);

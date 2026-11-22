@@ -22,8 +22,11 @@
   //              laps }. More compounds wins, then the shorter time. A sweep changes nothing else.
   //   briefingHeard  briefing steps whose line Mio has already given, per operation id
   //              ({ opId: [stepId, ...] }): she talks through each step only the first time
+  //   skin       enemy design the player's tank is painted with (kind of js/enemyLooks.js), or null
+  //              for its own look. A planet's boss design opens once all the compounds of that
+  //              planet's sweep are captured (skinOptions); looks only, nothing else changes
   // Only a completed operation changes it (recordSuccess); a failed sortie is simply retried.
-  // URL options: ?unlock opens every stage, ?reset starts a fresh campaign.
+  // URL options: ?unlock opens every stage (and every design), ?reset starts a fresh campaign.
 
   const STORAGE_KEY = 'planet-panzer.campaign.v1';
   const CREW_LEVELS = [0, 60, 140, 240, 360]; // xp needed for Lv1..Lv5
@@ -39,7 +42,7 @@
   const XP_NO_LOSSES = 10;
 
   function fresh() {
-    return { cleared: [], ranks: {}, xp: 0, wear: 0, allies: MAX_ALLIES, scrap: 0, equipment: {}, support: 100, collaborator: null, sweep: {}, briefingHeard: {} };
+    return { cleared: [], ranks: {}, xp: 0, wear: 0, allies: MAX_ALLIES, scrap: 0, equipment: {}, support: 100, collaborator: null, sweep: {}, briefingHeard: {}, skin: null };
   }
 
   class Campaign {
@@ -209,7 +212,10 @@
     // Best run on the planet (null: never played)
     sweepRecord(planetId) {
       const r = this.state.sweep[planetId];
-      return r && typeof r === 'object' ? r : null;
+      if (!r || typeof r !== 'object') return null;
+      // A run from when the sweep had more compounds (100) counts as at most a full run now
+      const total = global.Sweep.TOTAL;
+      return r.captured > total ? { ...r, captured: total } : r;
     }
 
     // A finished run (completed or the tank lost): { captured, time, laps }. Keeps the better run
@@ -230,6 +236,37 @@
       this.state.sweep[planetId] = record;
       this._save();
       return { newBest, newBestLap, record };
+    }
+
+    // Whether every compound of the planet's sweep has been captured in one run
+    sweepCleared(planetId) {
+      const r = this.sweepRecord(planetId);
+      return !!r && r.captured >= global.Sweep.TOTAL;
+    }
+
+    // ---- design of the player's tank (skin) ----
+    // One per planet: the boss of its sweep (js/sweep.js bossOf), open once that sweep is cleared
+    skinOptions() {
+      return global.GameData.PLANETS.map((planet) => ({
+        kind: global.Sweep.bossOf(planet),
+        planet,
+        unlocked: this.unlockAll || this.sweepCleared(planet.id)
+      }));
+    }
+
+    isSkinUnlocked(kind) {
+      return this.skinOptions().some((o) => o.kind === kind && o.unlocked);
+    }
+
+    // Chosen design (null: the tank's own look, or a design that is not open)
+    get skin() {
+      const kind = this.state.skin;
+      return kind && this.isSkinUnlocked(kind) ? kind : null;
+    }
+
+    setSkin(kind) {
+      this.state.skin = kind && this.isSkinUnlocked(kind) ? kind : null;
+      this._save();
     }
 
     // ---- briefing (js/briefing.js) ----

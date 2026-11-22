@@ -7,14 +7,19 @@
   //            wingmen left (replace lost ones for scrap), scrap banked from the last operation
   //   gear     EQUIP_SLOTS items fitted from the list (js/data/equipment.js); the planet's own
   //            pair is marked 推奨. Picking one more than the slots allow drops the oldest.
+  //   skin     design of the player's tank: its own, or the boss of a planet whose sweep has been
+  //            cleared (js/campaign.js skinOptions). Looks only. Shown once a sweep is open.
   // Every change is reported through onChange (the platoon on the HQ pad is refitted).
 
-  const { EQUIPMENT, EQUIP_SLOTS } = global.GameData;
+  const { EQUIPMENT, EQUIP_SLOTS, ENEMY_INFO } = global.GameData;
   const { el } = global.TankUtil;
 
+  const SKIN_ICON = 64; // CSS px
+
   class LoadoutPanel {
-    constructor(container, { audio = null, onChange = null } = {}) {
+    constructor(container, { world = null, audio = null, onChange = null } = {}) {
       this.container = container;
+      this.world = world; // for the Tank2D that paints the design icons
       this.audio = audio;
       this.onChange = onChange;
       this.planet = null;
@@ -38,7 +43,10 @@
 
     render() {
       if (!this.planet) return;
-      this.container.replaceChildren(this._platoonCard(), this._gearCard());
+      const cards = [this._platoonCard(), this._gearCard()];
+      const skin = this._skinCard();
+      if (skin) cards.push(skin);
+      this.container.replaceChildren(...cards);
     }
 
     _platoonCard() {
@@ -160,6 +168,75 @@
       }
       card.append(list);
       return card;
+    }
+
+    // Design of the player's tank: its own look, or the boss of a planet whose sweep is cleared.
+    // Hidden until the first sweep opens; a design not yet won shows as a silhouette (and as ？？？
+    // while that planet's sweep is still closed).
+    _skinCard() {
+      const c = global.Campaign;
+      const options = c.skinOptions();
+      if (!this.world || !options.some((o) => o.unlocked || global.Sweep.isUnlocked(o.planet))) return null;
+      const current = c.skin;
+      const card = el('article', 'loadout-card is-skin');
+      card.append(el('h4', '', L('自機のデザイン', 'Your tank\'s design')),
+        el('p', 'loadout-gear-note', L(`各惑星の掃討作戦で全${global.Sweep.TOTAL}拠点を制圧すると、その惑星のボスのデザインが使えるようになる。変わるのは見た目だけで、性能・大きさ・当たり判定はそのまま。`,
+          `Capture all ${global.Sweep.TOTAL} compounds of a planet's sweep to use the design of that planet's boss. Only the looks change: performance, size and hit box stay the same.`)));
+      const list = el('div', 'loadout-skin-list');
+      const entries = [{ kind: null, unlocked: true, planet: null }, ...options];
+      for (const o of entries) {
+        const on = o.kind === current;
+        const known = !o.kind || o.unlocked || global.Sweep.isUnlocked(o.planet);
+        const b = el('button', `loadout-skin${on ? ' is-on' : ''}${o.unlocked ? '' : ' is-locked'}`);
+        b.type = 'button';
+        b.dataset.key = `skin-${o.kind || 'own'}`;
+        b.disabled = !o.unlocked;
+        b.setAttribute('aria-pressed', String(on));
+        const name = !o.kind ? L('標準（自軍戦車）', 'Standard (your own tank)') : known ? ENEMY_INFO[o.kind].name : L('？？？', '???');
+        const note = !o.kind ? L('もともとの見た目。チューニングで砲身や増加装甲の見た目も変わる', 'The original look. Tuning also shows on the gun and the add-on armor')
+          : o.unlocked ? L(`${o.planet.name}の掃討作戦で獲得`, `Won in the ${o.planet.name} sweep`)
+            : L(`${o.planet.name}の掃討作戦で全${global.Sweep.TOTAL}拠点を制圧すると解放`, `Capture all ${global.Sweep.TOTAL} compounds of the ${o.planet.name} sweep`);
+        const text = el('div', 'loadout-skin-text');
+        const top = el('div', 'loadout-gear-top');
+        top.append(el('strong', '', name), el('span', 'loadout-gear-state', on ? L('使用中', 'In use') : ''));
+        text.append(top, el('span', 'loadout-gear-desc', note));
+        b.append(this._skinIcon(o.kind, !o.unlocked), text);
+        b.addEventListener('click', () => {
+          if (on || !o.unlocked) return;
+          c.setSkin(o.kind);
+          this._changed(b.dataset.key);
+        });
+        list.append(b);
+      }
+      card.append(list);
+      return card;
+    }
+
+    // Top-down picture of the player's tank in a design (null: its own look), pointing up;
+    // silhouette: a design not won yet
+    _skinIcon(kind, silhouette) {
+      const dpr = Math.min(global.devicePixelRatio || 1, 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = SKIN_ICON * dpr;
+      canvas.height = SKIN_ICON * dpr;
+      canvas.className = 'loadout-skin-icon';
+      const g = canvas.getContext('2d');
+      g.scale(dpr, dpr);
+      // The tank reaches from about 30 behind the centre to the muzzle about 56 ahead
+      const k = (SKIN_ICON - 6) / 88;
+      g.translate(SKIN_ICON / 2, SKIN_ICON / 2 + 13 * k);
+      g.scale(k, k);
+      const tank = new global.Tank2D(this.world, { isPlayer: true, hullAngle: -Math.PI / 2 });
+      tank.setSkin(kind);
+      tank._drawHullAndTracks(g, 0);
+      tank._drawTurret(g);
+      if (silhouette) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        g.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      return canvas;
     }
   }
 

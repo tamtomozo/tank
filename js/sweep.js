@@ -2,19 +2,19 @@
   'use strict';
 
   // Sweep operation (掃討作戦): an extra card on a planet's operation select, opened once every
-  // stage of that planet's campaign is completed. 100 compounds in 10 waves of 10:
+  // stage of that planet's campaign is completed. 50 compounds in 5 waves of 10:
   //   - a wave's 10 compounds are all garrisoned at once, at random clear spots of the planet
   //   - lap time runs from the moment a wave appears until its 10th compound falls
   //   - after each wave the white flag of the compound captured last offers ONE choice: recover
   //     (armour, ammo and lost wingmen) and go on, or go on as is. Either way the captured
   //     compounds give way to the next 10. There are no other depots and no repair kits.
-  //   - the run ends with the 100th compound or with the player's tank; the best result per planet
+  //   - the run ends with the last (50th) compound or with the player's tank; the best result per planet
   //     is kept (js/campaign.js sweepRecord), but nothing else carries over to the campaign
   //     (fresh tank, full platoon, no scrap / xp / wear)
   // This file: the operation data and the wave layouts. The running state lives in
   // js/combat/sweep.js, the flow (recovery menu, end of the run) in js/game/mission.js.
 
-  const ROUNDS = 10;
+  const ROUNDS = 5;
   const PER_ROUND = 10;
   const TOTAL = ROUNDS * PER_ROUND;
 
@@ -24,8 +24,14 @@
   const TANK_CLEAR = 1050; // from the platoon when a wave appears (beyond the alert radius)
   const ROCK_CLEAR = 240; // no rock / ramp this close to a compound centre (= SITE_CLEAR_RADIUS)
 
-  // Waves with a command compound (0-based): its garrison is led by the planet's boss
-  const COMMAND_ROUNDS = [4, 9];
+  // Waves with a command compound (0-based): its garrison is led by the planet's boss. The middle
+  // wave and the last one (3rd and 5th)
+  const COMMAND_ROUNDS = [Math.floor((ROUNDS - 1) / 2), ROUNDS - 1];
+
+  // The garrisons grow over the run as they did over the original 10 waves: a wave's depth on
+  // that 10-wave scale (0..9), so the last wave still meets the late pool and the top tier
+  const DEPTH_SCALE = 10;
+  const depthOf = (round) => (ROUNDS > 1 ? Math.round((round * (DEPTH_SCALE - 1)) / (ROUNDS - 1)) : 0);
 
   // Enemy mix per planet: pools for the early / middle / late waves, the boss of the command
   // compounds and the title of its health bar
@@ -60,6 +66,12 @@
   function kindsOf(planet) {
     const p = profileOf(planet);
     return [...new Set(['bunker', ...p.early, ...p.mid, ...p.late, p.boss])];
+  }
+
+  // Boss kind of the planet's command compounds. Capturing all the compounds of the planet's sweep
+  // unlocks its design for the player's tank (js/campaign.js skinOptions)
+  function bossOf(planet) {
+    return profileOf(planet).boss;
   }
 
   // Open once every stage of the planet's campaign is done (?unlock opens it too)
@@ -127,7 +139,8 @@
   }
 
   // Garrison of one compound of wave `round` (0-based)
-  function garrisonFor(profile, round, command) {
+  function garrisonFor(profile, wave, command) {
+    const round = depthOf(wave);
     const pool = round < 3 ? profile.early : round < 7 ? profile.mid : profile.late;
     const tier = Math.min(3, Math.floor(round / 3));
     const bunkers = 1 + (round >= 3 && Math.random() < 0.5 ? 1 : 0);
@@ -183,5 +196,5 @@
     return op.sites;
   }
 
-  global.Sweep = { ROUNDS, PER_ROUND, TOTAL, isUnlocked, operationFor, planRound, formatTime };
+  global.Sweep = { ROUNDS, PER_ROUND, TOTAL, isUnlocked, bossOf, operationFor, planRound, formatTime };
 })(window);

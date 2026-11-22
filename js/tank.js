@@ -3,6 +3,9 @@
 
   const { wrapAngle } = global.TankUtil;
 
+  // Colours of the player's tank and the wingmen (enemies bring their own: js/data/enemies.js)
+  const OWN_COLORS = { hullColor: '#4d6b45', hullDark: '#32472c', turretColor: '#5c7f52', accentColor: '#f59e0b' };
+
   class Tank2D {
     constructor(world, options = {}) {
       this.world = world;
@@ -19,10 +22,12 @@
       this.kind = options.kind || (this.isPlayer ? 'player' : 'medium');
       this.scale = options.scale || 1.0;
 
-      this.hullColor = options.hullColor || '#4d6b45';
-      this.hullDark = options.hullDark || '#32472c';
-      this.turretColor = options.turretColor || '#5c7f52';
-      this.accentColor = options.accentColor || '#f59e0b';
+      this.hullColor = options.hullColor || OWN_COLORS.hullColor;
+      this.hullDark = options.hullDark || OWN_COLORS.hullDark;
+      this.turretColor = options.turretColor || OWN_COLORS.turretColor;
+      this.accentColor = options.accentColor || OWN_COLORS.accentColor;
+      // Player only: enemy design it is painted with (setSkin), null for its own look
+      this.skin = null;
 
       // Toroidal world coordinates (x, y) & vertical jump height (z)
       this.x = world.wrapX(options.x ?? world.width * 0.5);
@@ -202,18 +207,36 @@
       this._traverseTurretTowardLocal(0, dt);
     }
 
-    // Design of this enemy kind (js/enemyLooks.js), or null for the player / wingmen look
+    // Design of this enemy kind (js/enemyLooks.js), or null for the player / wingmen look. The
+    // player's tank takes the enemy design it is skinned with (setSkin), if any.
     _look() {
       if (this._lookCache === undefined) {
         const looks = global.EnemyLooks && global.EnemyLooks.LOOKS;
-        this._lookCache = (!this.isPlayer && !this.isAlly && looks && looks[this.kind]) || null;
+        const kind = this.isPlayer ? this.skin : this.isAlly ? null : this.kind;
+        this._lookCache = (kind && looks && looks[kind]) || null;
       }
       return this._lookCache;
     }
 
+    // Paint the player's tank with an enemy design (a kind of js/enemyLooks.js, in that enemy's
+    // colours from js/data/enemies.js), or back in its own look with null. Looks only: size, hit
+    // box, stats and the shell spawn point stay those of the player's tank.
+    setSkin(kind) {
+      const spec = kind && global.EnemyLooks && global.EnemyLooks.LOOKS[kind] && global.GameData.ENEMY_SPECS[kind];
+      this.skin = spec ? kind : null;
+      const colors = spec || OWN_COLORS;
+      this.hullColor = colors.hullColor;
+      this.hullDark = colors.hullDark;
+      this.turretColor = colors.turretColor;
+      this.accentColor = colors.accentColor;
+      this._lookCache = undefined;
+      this._sprites = null;
+    }
+
     getMuzzleWorld() {
       const look = this._look();
-      const barrelLen = (look ? look.muzzle : 34 + (this.cannonLevel - 1) * 4) * this.scale;
+      // A skinned player's tank keeps its own barrel length (the design's muzzle is only drawn)
+      const barrelLen = (look && !this.isPlayer ? look.muzzle : 34 + (this.cannonLevel - 1) * 4) * this.scale;
       const cos = Math.cos(this.turretAngle);
       const sin = Math.sin(this.turretAngle);
       return {
@@ -977,7 +1000,7 @@
       }
       const key = [
         res, this.hullColor, this.hullDark, this.turretColor, this.accentColor, this.isPlayer ? 1 : 0,
-        this._look() ? this.kind : '',
+        this._look() ? this.skin || this.kind : '',
         this.cannonLevel, this.armorLevel, this.engineLevel
       ].join('|');
       let set = spriteCache.get(key);

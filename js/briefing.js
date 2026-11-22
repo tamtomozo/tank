@@ -37,9 +37,10 @@
         onChange: (unit) => { if (deps.onTune) deps.onTune(unit); }
       });
 
-      // ④ 装備・整備: campaign carry-over (crew, wear, wingmen, scrap) and the fitted equipment;
-      // every change refits the platoon on the HQ pad (deps.onRefit)
+      // ④ 装備・整備: campaign carry-over (crew, wear, wingmen, scrap), the fitted equipment and the
+      // design of the player's tank; every change refits the platoon on the HQ pad (deps.onRefit)
       this.loadoutPanel = new global.LoadoutPanel(dialog.querySelector('#briefing-loadout'), {
+        world: this.world,
         audio: this.audio,
         onChange: () => {
           if (deps.onRefit) deps.onRefit();
