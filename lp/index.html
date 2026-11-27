@@ -470,6 +470,40 @@
     .credits span { color: var(--muted); }
     .credits span + span::before { content: "・"; color: var(--dim); }
 
+    /* ---------- dev notes (speech bubbles from the developer) ---------- */
+    .devtalk { margin: 36px 0 0; max-width: 40em; text-align: left; }
+    .story .devtalk { max-width: 760px; margin: clamp(32px, 5vw, 48px) auto 0; }
+    .split .devtalk { margin-top: 22px; }
+    .talk { display: flex; gap: 14px; align-items: flex-start; }
+    .talk .who {
+      flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+      border: 1px solid rgb(245 158 11 / 0.5); background: var(--panel-solid);
+      font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: 0.02em; color: var(--gold-hi);
+      box-shadow: 0 0 16px -4px rgb(245 158 11 / 0.45);
+    }
+    .bubble {
+      position: relative; flex: 1; min-width: 0; margin: 0; padding: 10px 14px 11px;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid);
+      font-size: 0.86rem; line-height: 1.8; color: #cbd5e1;
+    }
+    .bubble::before {   /* tail */
+      content: ""; position: absolute; left: -7px; top: 19px; width: 12px; height: 12px; background: var(--panel-solid);
+      border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+    }
+    .bubble .k { display: block; font-size: 0.75rem; letter-spacing: 0.12em; color: var(--gold-hi); margin-bottom: 2px; }
+    .bubble .tx { display: block; }
+    /* folded: one line of text until "続きを読む" (without JS the full text shows) */
+    .bubble.fold:not(.open) .tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+    .bubble .more {
+      display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 4px 0; border: 0; background: none; cursor: pointer;
+      font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--cyan-hi);
+    }
+    .bubble .more::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+    .bubble.open .more::after { transform: translateY(1px) rotate(-135deg); }
+    .bubble .more:hover { text-decoration: underline; }
+    .bubble .more:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .bubble .more[hidden] { display: none; }
+
     /* ---------- reveal on scroll ---------- */
     .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(.2,.7,.2,1); }
     .reveal.is-in { opacity: 1; transform: none; }
@@ -595,6 +629,16 @@
           </ol>
           <p class="sign">惑星機甲軍 司令官 ハヤセ将軍</p>
         </div>
+        <!-- 開発こぼれ話：コミット履歴から（6e10eaa・173f5ef・14813bd・26874cf・3091a25・6b802a1）。日付は git log に合わせる -->
+        <div class="devtalk reveal" aria-label="開発こぼれ話">
+          <div class="talk">
+            <span class="who">タムゾウ</span>
+            <p class="bubble">
+              <b class="k">はじまり</b>
+              <span class="tx">最初は、荒野の地区を順に制圧していくだけの戦車ゲームでした。3日目にエリアを惑星に差し替え、4日目に地区の仕組みをやめて、砂漠のザハル・氷雪のヴェルグ・工業都市のカストラと、三つの惑星の3段階作戦を一日で組み上げました。</span>
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -691,6 +735,16 @@
             <p class="planet-note">※ 民間の建物を壊すと住民の協力度が下がり、最終段階で待ち受けるゲリラが増えます。</p>
           </div>
         </article>
+        <!-- 開発こぼれ話（dc99a05・42e9ce1） -->
+        <div class="devtalk reveal" aria-label="開発こぼれ話">
+          <div class="talk">
+            <span class="who">タムゾウ</span>
+            <p class="bubble">
+              <b class="k">敵と戦場の手直し</b>
+              <span class="tx">最初、敵戦車は自機と同じ形の色違いでした。いまは軽戦車から試作超重戦車まで、トーチカと高架砲台も含めた9種類を専用デザインで描き分けています。凍った湖では戦車が止まると氷が割れるので、氷上偵察の最後の観測点では、作戦完了の無線が流れている間も操作を止めないようにしました。</span>
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -735,6 +789,16 @@
             <p>練度（経験値）、自機の損耗、生き残った僚機、集めたスクラップが次の作戦へ。整備・補充と惑星ごとの装備選びが勝敗を分けます。</p>
           </div>
         </div>
+        <!-- 開発こぼれ話（3ec75f7・04e93f9・fe74a18・efaf884） -->
+        <div class="devtalk reveal" aria-label="開発こぼれ話">
+          <div class="talk">
+            <span class="who">タムゾウ</span>
+            <p class="bubble">
+              <b class="k">削った機能</b>
+              <span class="tx">開発2〜3日目は、足すより削る日でした。地面の木箱やドラム缶、拠点での強化、副兵装の誘導ミサイル、補給メニューのボタン、そしてBOOST。代わりに入ったのが、キャタピラの砂煙や砲撃の反動といった戦車らしい演出と、ブリーフィングの車両調整です。</span>
+            </p>
+          </div>
+        </div>
 
         <!-- briefing / tuning -->
         <div class="split reveal">
@@ -754,6 +818,16 @@
               <li>練度が上がると調整ポイントが増える</li>
               <li>出撃後は変更不可。作戦に合わせて決めよう</li>
             </ul>
+            <!-- 開発こぼれ話（04e93f9・7099330・77873b2） -->
+            <div class="devtalk" aria-label="開発こぼれ話">
+              <div class="talk">
+                <span class="who">タムゾウ</span>
+                <p class="bubble">
+                  <b class="k">ブリーフィングの手直し</b>
+                  <span class="tx">レーダーチャートの車両調整は、拠点で強化する方式をやめて入れたものです。地図は「地理情報」だけに出すようにし、ミオの連絡は作戦ごと・項目ごとに初回だけに。再出撃のたびに同じ説明を聞かずに済みます。</span>
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -775,6 +849,16 @@
               <div class="medal"><svg viewBox="0 0 64 80" aria-hidden="true"><path d="M18 0h28l-8 32H26z" fill="#374151"/><circle cx="32" cy="54" r="22" fill="#1f2937"/><circle cx="32" cy="54" r="19" fill="#6b7280"/><circle cx="32" cy="54" r="12" fill="none" stroke="#374151" stroke-width="2"/></svg>鉄勲章 C</div>
             </div>
             <p>作戦を終えると、かかった時間・僚機の損失・自機の被ダメージ・命中率から総合評価が決まり、ランクに応じた勲章が授与されます。作戦ごとの最高ランクが記録され、タイトル画面に並んでいきます。</p>
+            <!-- 開発こぼれ話（117c6cd・931a6df・7e0dd16） -->
+            <div class="devtalk" aria-label="開発こぼれ話">
+              <div class="talk">
+                <span class="who">タムゾウ</span>
+                <p class="bubble">
+                  <b class="k">採点の手直し</b>
+                  <span class="tx">勲章を入れたその日のうちに、採点を厳しくしました。7分を超えると1分ごとに4点、僚機を1両失うと12点の減点です。授与も作戦結果の画面から外して、惑星選択に戻ったところで、光の筋とファンファーレとともに渡すようにしています。</span>
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -797,6 +881,16 @@
               <li>惑星ごとの最高記録（制圧数とタイム）とベストラップを記録</li>
               <li>全50拠点を制圧すると、その惑星のボスのデザインを自機に使えるようになる（見た目だけ）</li>
             </ul>
+            <!-- 開発こぼれ話（5669305・80a6862） -->
+            <div class="devtalk" aria-label="開発こぼれ話">
+              <div class="talk">
+                <span class="who">タムゾウ</span>
+                <p class="bubble">
+                  <b class="k">掃討作戦の手直し</b>
+                  <span class="tx">最初は10拠点×10波の全100拠点でした。4日後に5波・全50拠点へ縮め、敵の守りは5波で以前の10波分まで厚くなるように。100拠点時代に50を超えていた記録は、50として扱います。ボスのデザインは、そのとき足したご褒美です。</span>
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -833,6 +927,16 @@
             <p class="ctrl-note">スマホは横向き専用です。初回のタップで全画面になり、対応するブラウザでは横向きに固定されます。</p>
           </div>
         </div>
+        <!-- 開発こぼれ話（b6082fa・cb5b389・89dba53・89972a8・15c4058・e7cf9cb・8dc49f5・8257cae） -->
+        <div class="devtalk reveal" aria-label="開発こぼれ話">
+          <div class="talk">
+            <span class="who">タムゾウ</span>
+            <p class="bubble">
+              <b class="k">操作と画面の手直し</b>
+              <span class="tx">カメラは自機の向いている方へ先回りさせ、HUDは操作中は隠れて、2秒止まると戻るように。砦アイコンが最大になる距離は、同じ日のうちに650→800→1000と詰めていきました。スマホでのミオの連絡も、一度画面の上へ動かしてから、結局下へ戻しています。</span>
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -858,6 +962,16 @@
             <b>ENGLISH</b>
             <h3>English available</h3>
             <p>英語表示にも対応しています。<a href="../?lang=en" lang="en">Play in English →</a></p>
+          </div>
+        </div>
+        <!-- 開発こぼれ話（4f8820a・9634058・1d8c921・babbd3d・f19c585） -->
+        <div class="devtalk reveal" aria-label="開発こぼれ話">
+          <div class="talk">
+            <span class="who">タムゾウ</span>
+            <p class="bubble">
+              <b class="k">スマホ対応の手直し</b>
+              <span class="tx">スマホで重かったのは、3600×3600の地面テクスチャ1枚が、ブラウザがGPUで扱える大きさの上限を超えていたから。9枚に分けて軽くしました。横向き専用の画面、カメラの切り欠きを避ける余白、裏に回ったら音を止める処理、1回開けばオフラインで遊べる仕組みも、あとから順に足したものです。</span>
+            </p>
           </div>
         </div>
       </div>
@@ -922,6 +1036,33 @@
       } else {
         items.forEach(function (el) { el.classList.add('is-in'); });
       }
+
+      // Dev-note bubbles: fold the text to one line, "続きを読む" opens it
+      var bubbles = [].slice.call(document.querySelectorAll('.bubble'));
+      bubbles.forEach(function (bb) {
+        var btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'more'; btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = '続きを読む';
+        btn.addEventListener('click', function () {
+          var open = bb.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+          btn.textContent = open ? '閉じる' : '続きを読む';
+        });
+        bb.appendChild(btn);
+        bb.classList.add('fold');
+      });
+      // Hide "続きを読む" on bubbles whose text already fits on one line (depends on width)
+      function fitBubbles() {
+        bubbles.forEach(function (bb) {
+          if (bb.classList.contains('open')) return;
+          var tx = bb.querySelector('.tx');
+          bb.querySelector('.more').hidden = tx.scrollHeight <= tx.clientHeight + 1;
+        });
+      }
+      var fitTimer = 0;
+      window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitBubbles, 150); });
+      fitBubbles();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBubbles);
 
       // Starfield with twinkle and the occasional shooting star (like the game's title)
       var canvas = document.getElementById('stars');
